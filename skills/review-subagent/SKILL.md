@@ -28,7 +28,7 @@ description: セルフレビューや敵対的評価、PR のレビューを、�
   git fetch origin   # 比べる基点（ふつうは origin/main）を新しくする。リモートがなければ飛ばす
   ```
 
-  サブエージェントの worktree は HEAD から作られ、まだコミットしていない変更は入らない。コミットしていない変更があれば、レビュー役に渡すために、scratchpad などリポジトリの外へ書き出す。
+  サブエージェントの worktree は、今の HEAD から作られるとは限らない（Claude Code の設定 `worktree.baseRef` が既定の `fresh` なら、origin の既定のブランチから作られる）。そのため、レビュー役には最初に `git checkout --detach <HEAD の SHA>` をさせる（オブジェクトは元のリポジトリと共通なので、push していないコミットでも checkout できる）。まだコミットしていない変更は、どちらにしても入らない。コミットしていない変更があれば、レビュー役に渡すために、scratchpad などリポジトリの外へ書き出す。
 
   ```sh
   out=<scratchpad のフォルダ>/review-input

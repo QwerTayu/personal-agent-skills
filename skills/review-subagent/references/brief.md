@@ -8,7 +8,7 @@ SKILL.md の 3 で、3 人のレビュー役に渡す依頼文（`prompt`）の�
 - **種類**: ローカルか PR か。PR なら番号と URL。
 - **狙い**: SKILL.md の 2 で言い直した、変更の狙い（2〜3 行）。ユーザーが気にしている所があれば、事実だけを足す。
 - **対象と準備**: 今いる worktree で、まず次をしてもらう。
-  - ローカル: 元のリポジトリのパス、ブランチ、HEAD の SHA。worktree が同じ SHA かを `git rev-parse HEAD` で確かめる。コミットしていない変更があれば `git apply <patch のパス>` で当てる。まだ追加していないファイルは、一覧が NUL 文字で区切られているので、`while IFS= read -r -d '' p; do mkdir -p "$(dirname "$p")"; cp "<元のリポジトリ>/$p" "$p"; done < <一覧のパス>` のように読んで、元のリポジトリからコピーする。見る差分は `git diff origin/main...HEAD` と `git diff HEAD`（リモートがなければ `main...HEAD`）。
+  - ローカル: 元のリポジトリのパス、ブランチ、HEAD の SHA。最初に `git checkout --detach <HEAD の SHA>` を打ち、`git rev-parse HEAD` がその SHA になったかを確かめる（worktree は origin の既定のブランチから作られていることがあるため）。コミットしていない変更があれば `git apply <patch のパス>` で当てる。まだ追加していないファイルは、一覧が NUL 文字で区切られているので、`while IFS= read -r -d '' p; do mkdir -p "$(dirname "$p")"; cp "<元のリポジトリ>/$p" "$p"; done < <一覧のパス>` のように読んで、元のリポジトリからコピーする。見る差分は `git diff origin/main...HEAD` と `git diff HEAD`（リモートがなければ `main...HEAD`）。
   - PR: `git fetch origin pull/<番号>/head` と `git fetch origin <baseRefName>` のあと、`git checkout --detach <headRefOid>`。見る差分は `git diff origin/<baseRefName>...HEAD`。先に `gh api --paginate repos/<owner>/<repo>/pulls/<番号>/comments`（インラインのコメント）と `gh api --paginate repos/<owner>/<repo>/pulls/<番号>/reviews`（レビュー全体のコメント）で、PR に今あるコメントを読む。`--paginate` がないと最初の 30 件しか返らない。すでに出ている指摘は出さない。
 - **観点**: 頼まれた内容に合わせ、どれにも下の「共通の観点」を足す。
   - セルフレビュー: 正しさ、書き漏れ、周りのコードとの食い違い
