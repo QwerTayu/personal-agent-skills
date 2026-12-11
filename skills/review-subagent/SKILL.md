@@ -65,11 +65,13 @@ description: セルフレビューや敵対的評価、PR のレビューを、�
 レビュー役の「確かめた」を、そのまま信じない。バグの指摘（must・should・ask）で `確かめ方` のコマンドがあるものは、依頼した側が自分で打ち直す。
 
 - そのレビュー役の worktree が残っていれば、その中で打つ（終わった知らせに場所が付いてくる。片付けはこのあと）。
-- worktree が消えていれば（何も変えずに終わると自動で消える）、レビューした SHA から一時の worktree を作り、コミットしていない変更があれば当ててから打つ。
+- worktree が消えていれば（何も変えずに終わると自動で消える）、レビューした SHA から一時の worktree を作り、コミットしていない変更とまだ追加していないファイルがあれば入れてから打つ。場所はレビューとレビュー役ごとに分ける（同じ場所に 2 回目を作ると失敗する）。
 
   ```sh
-  git worktree add --detach <scratchpad のフォルダ>/recheck <SHA>
-  git -C <scratchpad のフォルダ>/recheck apply <patch のパス>   # コミットしていない変更があったときだけ
+  rc=<scratchpad のフォルダ>/recheck-<SHA の先頭 7 文字>-<A・B・C>
+  git worktree add --detach "$rc" <SHA>
+  git -C "$rc" apply <patch のパス>   # コミットしていない変更があったときだけ
+  while IFS= read -r -d '' p; do mkdir -p "$rc/$(dirname "$p")"; cp "<元のリポジトリ>/$p" "$rc/$p"; done < <untracked.list のパス>   # まだ追加していないファイルがあったときだけ
   ```
 
 - 結果を、指摘ごとに次のどれかで記録する。
