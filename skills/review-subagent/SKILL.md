@@ -84,7 +84,17 @@ description: セルフレビューや敵対的評価、PR のレビューを、�
 レビュー役の worktree は、作業しているリポジトリの中の `.claude/worktrees/agent-…` に、ブランチ `worktree-agent-…` で作られる。何も変えずに終われば自動で消えるが、パッチを当てた、依存を入れた、PR の SHA に checkout した、などで中身が変わっていると、worktree もブランチも残る。残ると、作業しているリポジトリの `git status` に `?? .claude/` と出て、`git add -A` でコミットに入ってしまう。
 そのため、打ち直しが終わったら、依頼した側が 3 人分と、4 で作った一時の worktree を必ず消す。
 
-消す前に、レビュー役が worktree に置いた試しのファイル（`git -C <worktree> status --porcelain --untracked-files=all` の未追跡のもの）を、scratchpad の `review-repro/<A・B・C>/` に、worktree の中と同じパスで写す。review-fix の確かめ役が、もとの再現スクリプトを打ち直すのに使うため（2026-12-11。写さずに消して、確かめ役に渡せなかった）。結果の最後に、写した場所を書く。終わった知らせ（または Agent ツールの結果）に、worktree の場所とブランチ名が付いてくる。
+消す前に、レビュー役が worktree に置いた試しのファイル（未追跡のもの）を、scratchpad の `review-repro/<A・B・C>/` に、worktree の中と同じパスで写す。review-fix の確かめ役が、もとの再現スクリプトを打ち直すのに使うため（2026-12-11。写さずに消して、確かめ役に渡せなかった）。結果の最後に、写した場所を書く。終わった知らせ（または Agent ツールの結果）に、worktree の場所とブランチ名が付いてくる。
+
+一覧は NUL 区切りで読む（`git status --porcelain` の行は、日本語や空白の入ったパスを引用符で囲むので、そのままでは写せない）。レビュー役が worktree の中に作った試しのリポジトリは `trial/` のようにフォルダで出るので、`cp -R` で丸ごと写す。
+
+```sh
+wt=<worktree の場所>; to=<scratchpad のフォルダ>/review-repro/<A・B・C>
+git -C "$wt" ls-files --others --exclude-standard -z | while IFS= read -r -d '' p; do
+  p=${p%/}
+  mkdir -p "$to/$(dirname "$p")" && cp -R "$wt/$p" "$to/$p"
+done
+```
 
 ```sh
 git worktree remove --force <worktree の場所>     # 3 人分と、一時の recheck
