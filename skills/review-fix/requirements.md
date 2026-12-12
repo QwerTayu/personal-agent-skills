@@ -12,6 +12,7 @@ pstack の流れにならった。pstack の interrogate は報告だけで直�
 - review-subagent は変えない（報告だけ）。review-fix は、review-subagent の SKILL.md を読んで、その手順で回す。手順を写さない。
 - 「レビューして」は review-subagent、「レビューして直して」は review-fix。
 - 他人の PR・他人のブランチには使わない。勝手に直さないため。そのときは review-subagent だけで止める。
+- PR のときは、PR の author が `gh api user` と同じこと、手元のブランチと HEAD が PR の headRefName・headRefOid と同じことを確かめる。違えば直さずに聞く。確かめないと、main にいるときに直しが main に積まれる（2026-12-12、PR #8 のレビュー）。
 - review-subagent の、3 人のパネルと打ち直しのある版（ブランチ `feat/review-subagent-panel`）を前提にする。章の番号（4 打ち直し・5 片付け・6 まとめ・7 投稿）もその版のもの。
 - review-subagent の 6 の「選ばれるまで直さない」は使わず、2 の分け方で直すものを決める。書いていなかったので、読んだエージェントがユーザーの番号を待って止まりえた（2026-12-12、PR #8 のレビュー）。
 

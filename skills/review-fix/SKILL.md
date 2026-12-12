@@ -10,6 +10,14 @@ review-subagent（報告だけ）を包んで、直せるものは直し、判�
 ## 0. 使ってよいか確かめる
 
 - 対象が、ユーザー自身の作業ツリー・ブランチ・PR であること。他人の PR・他人のブランチなら、直さずに review-subagent だけで止め、そう伝える。
+- PR のときは、次で確かめる。どれかが違えば直さない。手元のブランチを切り替えるかをユーザーに聞く（直しは今のブランチに積まれるので、main にいると main に積まれる）。
+
+  ```sh
+  gh pr view <番号> --json author,headRefName,headRefOid -q '"\(.author.login) \(.headRefName) \(.headRefOid)"'
+  gh api user -q .login     # PR の author と同じなら、ユーザー自身の PR
+  git branch --show-current # headRefName と同じ
+  git rev-parse HEAD        # headRefOid と同じ（違えば、push していないコミットがあるか、PR が先に進んでいる）
+  ```
 - 自分が review-subagent や review-fix から起こされたサブエージェントなら使わない。
 - `git status --porcelain` が空であること。コミットしていない変更・まだ追加していないファイル（ユーザーの書きかけ）があると、直しのコミットに書きかけが混ざり、直しを戻すときに書きかけも消えてしまう。空でなければ、レビューを始める前に、書きかけを先にコミットするかをユーザーに聞く。コミットされるまで、直さない（review-subagent だけで止めるならよい）。
 
