@@ -72,7 +72,7 @@ R 番号ごとに、次のどれかに分ける。迷ったら「聞く」にす
 - モデルは `~/.claude/rules/pstack-models.md` の `swarm workers` の行に従う（`opus high` なら `model: "opus", effort: "high"`）。行がなければ、この形にする。
 - Agent ツールを `subagent_type: "general-purpose"`、`isolation: "worktree"` で呼ぶ。確かめ役の worktree は、今の HEAD ではなく origin の既定のブランチから作られることがある（review-subagent の 2）。そのため、直したあとの SHA（`git rev-parse HEAD`）を書き、確かめ役には最初に `git checkout --detach <直したあとの SHA>` をさせる。範囲も `HEAD` を使わず、`<直す前の SHA>..<直したあとの SHA>` と SHA で書く。コミットしていない直しは、review-subagent と同じようにパッチで渡す。
 - 依頼文には、次だけを書く。自分の見立ては書かない。
-  - 「あなたはこの直しの確かめ役です」と書き出す。
+  - 「あなたはこの直しの確かめ役です」と書き出す。依頼文をファイルに書いて渡すときも、ファイルの 1 行目をこの文にする。review-subagent の 1 は、この書き出しで確かめ役かを見分け、確かめ役がレビュー役を起こさないようにしている。
   - 狙い（review-subagent の 2 で言い直したもの）。
   - 直したコミットの範囲（`<直す前の SHA>..<直したあとの SHA>`）と、最初に `git checkout --detach <直したあとの SHA>` をすること。それと、指摘ごとの、もとの文面と `確かめ方` のコマンド。
   - レビュー役の試しのファイルを写した場所（review-subagent の 5 の `review-repro/<A・B・C>/`）。確かめ役には、自分の worktree の中に写してから打つよう書く。
