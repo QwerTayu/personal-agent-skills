@@ -70,16 +70,16 @@ R 番号ごとに、次のどれかに分ける。迷ったら「聞く」にす
 - 2 回目のレビューの番号は、review-subagent の 6 のとおり R1 から振り直し、「2 回目の R3」と書き分ける。試しのファイルは、レビューした SHA ごとの `review-repro/<SHA の先頭 7 文字>/` に写るので、1 回目の分を上書きしない。
 
 - モデルは `~/.claude/rules/pstack-models.md` の `swarm workers` の行に従う（`opus high` なら `model: "opus", effort: "high"`）。行がなければ、この形にする。
-- Agent ツールを `subagent_type: "general-purpose"`、`isolation: "worktree"` で呼ぶ。直しのコミットは手元にしかないので、worktree が直しのあとの HEAD かを `git rev-parse HEAD` で確かめさせる（コミットしていない直しは、review-subagent と同じようにパッチで渡す）。
+- Agent ツールを `subagent_type: "general-purpose"`、`isolation: "worktree"` で呼ぶ。確かめ役の worktree は、今の HEAD ではなく origin の既定のブランチから作られることがある（review-subagent の 2）。そのため、直したあとの SHA（`git rev-parse HEAD`）を書き、確かめ役には最初に `git checkout --detach <直したあとの SHA>` をさせる。範囲も `HEAD` を使わず、`<直す前の SHA>..<直したあとの SHA>` と SHA で書く。コミットしていない直しは、review-subagent と同じようにパッチで渡す。
 - 依頼文には、次だけを書く。自分の見立ては書かない。
   - 「あなたはこの直しの確かめ役です」と書き出す。
   - 狙い（review-subagent の 2 で言い直したもの）。
-  - 直したコミットの範囲（`<直す前の SHA>..HEAD`）と、指摘ごとの、もとの文面と `確かめ方` のコマンド。
+  - 直したコミットの範囲（`<直す前の SHA>..<直したあとの SHA>`）と、最初に `git checkout --detach <直したあとの SHA>` をすること。それと、指摘ごとの、もとの文面と `確かめ方` のコマンド。
   - レビュー役の試しのファイルを写した場所（review-subagent の 5 の `review-repro/<A・B・C>/`）。確かめ役には、自分の worktree の中に写してから打つよう書く。
   - してほしいこと:
     1. 指摘ごとに、もとの `確かめ方` を打ち、もう狙いどおりの結果になるか。
     2. リポジトリのテストを全部流す。
-    3. 直した差分（`git diff <直す前の SHA>..HEAD`）に、新しい must・should がないか。あれば、review-subagent と同じ出し方（タグ・場所・何が起きるか・確かめ方・出た結果）で、動かして確かめてから出す。
+    3. 直した差分（`git diff <直す前の SHA>..<直したあとの SHA>`）に、新しい must・should がないか。あれば、review-subagent と同じ出し方（タグ・場所・何が起きるか・確かめ方・出た結果）で、動かして確かめてから出す。
   - 約束: 元のリポジトリは読むだけ。外へ何かを送らない。結果は、指摘ごとに「直った・直っていない」と、打ったコマンドと結果で返す。
 - 終わったら、review-subagent の 5 と同じ手順で、確かめ役の worktree とブランチを消す。
 - 「直っていない」ものは、3 に戻って直す。同じ指摘が 2 回直らなければ、変更を戻して「聞く」に移す。
