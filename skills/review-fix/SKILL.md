@@ -66,6 +66,9 @@ R 番号ごとに、次のどれかに分ける。迷ったら「聞く」にす
 
 小さな直しなら、確かめ役を 1 人だけ起こす。直しが大きいとき（設計を変えた、直した差分がもとの変更より大きい、など）は、確かめ役の代わりに 1 から review-subagent をもう一度回す。
 
+- 回し直すのは、1 回の review-fix で 1 回まで。回し直したあとの直しは、大きくても確かめ役で確かめる（確かめ役の 3 回に数える）。
+- 2 回目のレビューの番号は、review-subagent の 6 のとおり R1 から振り直し、「2 回目の R3」と書き分ける。試しのファイルは、レビューした SHA ごとの `review-repro/<SHA の先頭 7 文字>/` に写るので、1 回目の分を上書きしない。
+
 - モデルは `~/.claude/rules/pstack-models.md` の `swarm workers` の行に従う（`opus high` なら `model: "opus", effort: "high"`）。行がなければ、この形にする。
 - Agent ツールを `subagent_type: "general-purpose"`、`isolation: "worktree"` で呼ぶ。直しのコミットは手元にしかないので、worktree が直しのあとの HEAD かを `git rev-parse HEAD` で確かめさせる（コミットしていない直しは、review-subagent と同じようにパッチで渡す）。
 - 依頼文には、次だけを書く。自分の見立ては書かない。
