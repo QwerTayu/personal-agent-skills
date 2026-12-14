@@ -10,7 +10,7 @@ review-subagent（報告だけ）を包んで、直せるものは直し、判�
 ## 0. 使ってよいか確かめる
 
 - 対象が、ユーザー自身の作業ツリー・ブランチ・PR であること。他人の PR・他人のブランチなら、直さずに review-subagent だけで止め、そう伝える。
-- PR のときは、次で確かめる。author が違えば、他人の PR なので上のとおり review-subagent だけで止める。ブランチか HEAD が違えば直さず、手元のブランチを切り替えるかをユーザーに聞く（直しは今のブランチに積まれるので、main にいると main に積まれる）。
+- PR のときは、次で確かめる。author が違えば、他人の PR なので上のとおり review-subagent だけで止める。ブランチか HEAD が違えば、今の場所では直さない（直しは今のブランチに積まれるので、main にいると main に積まれる）。ブランチが違うときは、`git worktree list` で headRefName のブランチの worktree を探す。あれば、切り替えずにその worktree に移って 0 からやり直し、このあとの git のコマンドは全部その worktree で打つ（ほかの worktree で使っているブランチには `git switch` できない）。なければ、手元のブランチを切り替えるかをユーザーに聞く。
 
   ```sh
   gh pr view <番号> --json author,headRefName,headRefOid -q '"\(.author.login) \(.headRefName) \(.headRefOid)"'
