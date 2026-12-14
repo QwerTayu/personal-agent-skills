@@ -74,4 +74,5 @@
 - 選択肢に「fable・agy・codex」を足す（4 つ目。AskUserQuestion の選択肢は 4 つまで）。おすすめは変えない。agy と codex の 2 人がターミナルで動くので時間がかかり、初めては信頼の確認で止まるため。
 - codex のフォルダの信頼は、パスごとに `~/.codex/config.toml`（dotfiles-private へのリンク）に保存され、起動の引数 `-c projects."<パス>".trust_level="trusted"` では飛ばせなかった。scratchpad に clone を作ると、レビューのたびに確認で止まり、消えたパスの記録が溜まる。そのため、codex の clone は決まった場所 `~/.cache/review-subagent/codex-<x>` に作る。一度信頼したパスでは、作り直しても確認が出ないことを確かめた。
 - 信頼の確認には、agy と同じく Claude は答えず、ユーザーに選んでもらう。
+- 決まった場所はセッションをまたいで使うので、`$c.lock` を `mkdir` で取ってから clone を作り、clone を消し終えるまで持つ。ターミナルの有無で使用中を見分けると、clone を作ってから `hc run` までのあいだや、落ちて finished になったあとに、ほかのセッションの clone を消してしまう（PR #11 のレビューの R1・R2）。ロックを取れなければ、Claude は消さずにユーザーに聞く。別の場所に逃がすときは、パスとターミナルの名前だけを変え、レビュー役の呼び名と写し先は変えない（R5）。
 - `-c model_reasoning_effort=high` を付けると、embedded mode で動くという warning が出るが、レビューには差し支えなかった。

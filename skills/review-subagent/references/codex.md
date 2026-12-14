@@ -14,16 +14,24 @@ clone は scratchpad ではなく、決まった場所 `~/.cache/review-subagent
 
 ```sh
 c=~/.cache/review-subagent/codex-<x>
-[ -e "$c" ] && echo "使用中か残りもの: $c"   # 出たら、下の「すでにあるとき」に従う
 mkdir -p ~/.cache/review-subagent
-git clone -q --no-checkout <元> "$c"
+if mkdir "$c.lock" 2>/dev/null; then
+  echo "<scratchpad のフォルダ> $(date '+%F %T')" > "$c.lock/owner"
+  rm -rf "$c"    # ロックを取れたのに clone があれば、前のレビューの残りもの
+  git clone -q --no-checkout <元> "$c"
+else
+  echo "使用中: $(cat "$c.lock/owner" 2>/dev/null)"   # 出たら、この先を打たず、下の「使用中のとき」に従う
+fi
 ```
 
 このあとの checkout・`refs/remotes/origin/*` の写し・`.git/info/exclude` は、agy.md の 1 と同じ。
 
 - codex は、フォルダを信頼するかを、パスごとに `~/.codex/config.toml`（dotfiles-private へのリンク）に保存する。起動の引数 `-c 'projects."<パス>".trust_level="trusted"'` では確認を飛ばせない（2026-12-14 に試した）。scratchpad のパスはセッションごとに変わるので、scratchpad に作ると、レビューのたびに確認で止まり、消えたパスの記録が dotfiles-private に溜まっていく。決まった場所なら、ユーザーが一度信頼すれば、次からは確認が出ない（同じパスに作り直して確かめた）。
 - `<x>` はレビュー役の文字（a・b・c）。SHA を入れない（入れるとパスが毎回変わる）。
-- **すでにあるとき**: `hc ls` に、cwd がこの clone のターミナルがあれば、ほかのセッションがレビューに使っている。消さずに、別の文字（codex を c で使っているなら `codex-d` など）にするかをユーザーに聞く。そういうターミナルがなければ、前のレビューの残りものなので、`rm -rf "$c"` してから作る。
+- 決まった場所はセッションをまたいで使うので、`$c.lock` を `mkdir` で取ってから clone を作り、6 で clone を消し終えるまで持つ（`mkdir` は、すでにあれば失敗するので、2 つのセッションが同時に取ることはない）。clone を作ってから `hc run` までのあいだや、ターミナルを消してから clone を消すまでのあいだも、ほかのセッションに消されない。
+- **使用中のとき**（`mkdir` に失敗した）: `$c.lock/owner` の持ち主（scratchpad のフォルダと取った時刻）が、ほかのセッションのものなら使用中。clone もロックも消さない。持ち主のセッションが落ちて残ったロックに見えても、Claude は消さずに、次のどちらにするかをユーザーに聞く。
+  - 持ち主がもう動いていないとユーザーが決めたら、`rm -rf "$c" "$c.lock"` のあと、上のブロックを打ち直す。
+  - 別の場所を使うなら、clone のパスとターミナルの名前の末尾だけを変える（`codex-c2`・`review-<sha7>-c2` のように）。レビュー役の呼び名と、6 の試しのファイルの写し先（`review-repro/<sha7>/<X>/`）は元の文字（C）のままにする。初めてのパスなので、3 で信頼の確認が出る。
 
 ## 2. 依頼文を置く
 
@@ -54,4 +62,4 @@ agy.md の 4・5 と同じ。
 
 ## 6. 片付ける
 
-agy.md の 6 と同じ（試しのファイルを `review-repro/<sha7>/<X>/` に写す、`hc kill`・`hc rm`、`rm -rf "$c"`）。clone は消すが、信頼の記録は `~/.codex/config.toml` に残しておく（次のレビューで、同じパスを確認なしで使うため）。
+agy.md の 6 と同じ（試しのファイルを `review-repro/<sha7>/<X>/` に写す、`hc kill`・`hc rm`）。clone は、最後に `rm -rf "$c" "$c.lock"` でロックと一緒に消す（clone を消し終えてからロックを返す）。clone は消すが、信頼の記録は `~/.codex/config.toml` に残しておく（次のレビューで、同じパスを確認なしで使うため）。
