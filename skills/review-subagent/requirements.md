@@ -67,3 +67,11 @@
   - agy は clone の外を読めず、ネットワークにも出られないので、brief.md の「対象と準備」（checkout・apply・fetch・gh api）は差し替え、準備は親が済ませる。PR のコメントは、親が取ってきて clone に置く。
   - hc を打つ前に、Herdr の core が動いているかを見る。止まっていれば hc を打たずにユーザーに聞く（グローバルの CLAUDE.md の決まり）。
   - 起動を待ってから `hc send --if idle --wait` で送り、`done`・`blocked`・`error`・`finished` で分ける。ターミナルの名前は小文字だけ（hc の決まり）。
+
+### R9. codex もレビュー役に選べる（2026-12-14）
+
+- PR #10 のレビューで、fable・agy・codex の 3 人を試した。codex も、agy と同じく hc で Herdr のターミナルに起こし、`hc send` で頼み、clone の中の `review-report.md` を読む形で動いた。ヘッドレスの `codex exec` は使わない。
+- 選択肢に「fable・agy・codex」を足す（4 つ目。AskUserQuestion の選択肢は 4 つまで）。おすすめは変えない。agy と codex の 2 人がターミナルで動くので時間がかかり、初めては信頼の確認で止まるため。
+- codex のフォルダの信頼は、パスごとに `~/.codex/config.toml`（dotfiles-private へのリンク）に保存され、起動の引数 `-c projects."<パス>".trust_level="trusted"` では飛ばせなかった。scratchpad に clone を作ると、レビューのたびに確認で止まり、消えたパスの記録が溜まる。そのため、codex の clone は決まった場所 `~/.cache/review-subagent/codex-<x>` に作る。一度信頼したパスでは、作り直しても確認が出ないことを確かめた。
+- 信頼の確認には、agy と同じく Claude は答えず、ユーザーに選んでもらう。
+- `-c model_reasoning_effort=high` を付けると、embedded mode で動くという warning が出るが、レビューには差し支えなかった。
