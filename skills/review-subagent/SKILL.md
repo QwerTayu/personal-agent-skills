@@ -66,7 +66,7 @@ scratchpad に `review-models.json` があれば、聞かずにその 3 人に�
 1. **fable・opus・agy（おすすめ）**: Claude 2 人と、Claude 以外のモデル 1 人。見落としの傾向がいちばん分かれる。agy は Herdr のターミナルで動き、Agent ツールの 2 人より時間がかかることがある。
 2. **pstack-models.md のとおり**: `~/.claude/rules/pstack-models.md` の `interrogate reviewers` の行（今は fable high・opus high・親のモデル）。行やファイルがなければ `fable high, opus high, inherit-parent`。親のモデルが opus なら、opus が 2 人になり、モデルは実質 2 種類。
 3. **fable・opus・sonnet**: Claude だけで 3 種類。agy を使わないので速いが、見落としの傾向は似やすい。
-4. **fable・agy・codex**: モデルを作った会社が 3 社に分かれる。agy と codex の 2 人が Herdr のターミナルで動くので、いちばん時間がかかる。codex は、その場所（`~/.cache/review-subagent/codex-<x>`）を初めて使うとき、フォルダの信頼の確認で止まり、ユーザーに「Trust」を選んでもらう（次からは出ない）。
+4. **fable・agy・codex**: モデルを作った会社が 3 社に分かれる。agy と codex の 2 人が Herdr のターミナルで動くので、いちばん時間がかかる。codex は、その場所（`~/.cache/review-subagent/codex-<x>`）を初めて使うとき、フォルダの信頼の確認で止まり、ユーザーに「Trust」を選んでもらう（次からは出ない。そのかわり、そこにあとから置くリポジトリも信頼される。レビューする中身に `.codex/` があれば、起こす前に止めて聞く）。
 
 `review-models.json` には、選んだものを `["fable high", "opus high", "agy"]`・`["fable high", "opus high", "inherit-parent"]`・`["fable high", "opus high", "sonnet high"]`・`["fable high", "agy", "codex"]` のように書く。ユーザーが「Other」で書いたもの（haiku・agy 2 人など）は、そのとおりにし、effort を言われなければ `high` を付けて書く。おすすめの理由として、親のモデル（今のセッションのモデル）が何かと、それで 2 と 1 がどう違うかを、質問の文に 1 行で書く。
 

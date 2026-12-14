@@ -39,6 +39,14 @@ agy.md の 2 と同じ（「対象と準備」を差し替え、最後に「revi
 
 ## 3. 起こして頼む
 
+起こす前に、レビューする中身に codex の設定がないかを見る。
+
+```sh
+[ -e "$c/.codex" ] && ls -la "$c/.codex"   # 何か出たら、起こさずにユーザーに聞く
+```
+
+信頼したパスでは、codex は clone の中の `.codex/config.toml`（MCP サーバーなど）を確認なしで読み、有効にする。決まった場所はレビューのたびに中身が変わるので、一度の信頼が、あとから置く他人の PR の設定にも及ぶ（PR #11 のレビューの R4）。`.codex/` があれば、中身をユーザーに見せ、codex で続けるか、codex を外してほかのレビュー役で進めるかを聞く。
+
 ```sh
 hc run --bg --name review-<sha7>-<x> --cwd "$c" codex -C "$c" -s workspace-write -a never \
   -c model_reasoning_effort=high
@@ -48,7 +56,7 @@ hc get review-<sha7>-<x>    # status.state と records を見る
 
 - `-s workspace-write` は clone の中だけ書ける。`-a never` は、コマンドの許可を聞かない（sandbox の外に出るコマンドは失敗する）。
 - `-c` を付けると、画面の下に「1 warning」と出る（共有のサーバーを使わず、embedded mode で動くという知らせ）。レビューには差し支えない。
-- **初めてのパスでは、フォルダの信頼の確認で止まる**。`hc get` の `records` に `"startup/trust": {"state": "blocked"}` が出る。Claude は答えない。ユーザーに、Herdr のターミナル `review-<sha7>-<x>` で「1. Trust and continue」を選んでもらう。そのとき、信頼する先は `~/.cache/review-subagent/codex-<x>` だけで、次からこのパスでは確認が出ないことを添える。答えてもらったら、`hc wait review-<sha7>-<x> --timeout 30` で `idle` になったかを見てから送る。
+- **初めてのパスでは、フォルダの信頼の確認で止まる**。`hc get` の `records` に `"startup/trust": {"state": "blocked"}` が出る。Claude は答えない。ユーザーに、Herdr のターミナル `review-<sha7>-<x>` で「1. Trust and continue」を選んでもらう。そのとき、信頼する先は `~/.cache/review-subagent/codex-<x>` だけで、次からこのパスでは確認が出ないこと、このパスにあとから置くリポジトリ（他人の PR を含む）も信頼することになること（`.codex/` があれば、起こす前に Claude が止めて聞く）を添える。答えてもらったら、`hc wait review-<sha7>-<x> --timeout 30` で `idle` になったかを見てから送る。
 - 送るのは agy.md の 3 と同じ。
 
 ```sh
