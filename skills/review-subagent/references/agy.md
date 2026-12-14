@@ -60,7 +60,7 @@ hc send review-<sha7>-<x> --if idle --wait --timeout 590 \
 
 ## 4. 終わるのを待つ
 
-`hc send --wait` が戻ったら、`hc get review-<sha7>-<x>` の `status` を見る。agy が 2 人以上いるときは、`hc wait --children any` でまとめて待ち、戻るたびに 1 人ずつ見る。
+`hc send --wait` と `hc wait` が返す JSON の `status`（`"status":"done"` のような文字列）で分ける。`hc get review-<sha7>-<x>` で見るときは、形が違い、`status.state` が同じ値で、上の段の `state` が `live`・`finished`（ターミナルが生きているか）になる。agy が 2 人以上いるときは、`hc wait --children any` でまとめて待ち、戻るたびに 1 人ずつ見る。
 
 | status・state | すること |
 |---|---|
