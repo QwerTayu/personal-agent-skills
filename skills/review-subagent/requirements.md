@@ -53,3 +53,17 @@
 ### R7. 試しのファイルを残す（2026-12-11）
 
 - worktree を消す前に、レビュー役が置いた試しのファイルを scratchpad の `review-repro/<レビューした SHA の先頭 7 文字>/<A・B・C>/` に写す。review-fix の確かめ役が、もとの再現スクリプトを打ち直せるように。PR #21 で review-fix を試したとき、写さずに消してしまい、確かめ役に渡せなかった。
+
+### R8. モデルは、セッションで最初に使うときに聞く。agy も選べる（2026-12-14）
+
+- そのセッションで review-subagent を最初に使うとき（review-fix から使うときを含む）、レビュー役 3 人のモデルを、おすすめを添えて AskUserQuestion で聞く。毎回は聞かない。決めたものは scratchpad の `review-models.json` に書き、ファイルがあれば聞かずにそれを使う。scratchpad はセッションごとなので、セッションが変われば聞き直す。会話が要約されても、ファイルは残る。
+- おすすめは「fable・opus・agy」。親のモデルが opus のとき、pstack-models.md の 3 人（fable・opus・親のモデル）は opus が 2 人になり、モデルが実質 2 種類になっていた（PR #8 の 2 回目のレビューで、B と C の指摘がほぼ重なった）。Claude 以外のモデルを入れて、見落としの傾向を変える。
+- pstack-models.md の頭の「Claude models only」（2026-12-04）は pstack のためのもので、review-subagent ではユーザーが選んだものを使う。pstack-models.md の 3 人も、選択肢の 1 つとして残す。
+- agy は Agent ツールでは起こせないので、hc で Herdr のターミナルに起こし、`hc send` で頼む（ヘッドレスの `agy -p` は使わない。preferences の決まり）。
+  - agy の sandbox は、worktree の `.git`（元のリポジトリの `.git` を指す）を読めず、許可の画面で止まった。そのため、agy には worktree ではなく、scratchpad に作った clone を渡す。
+  - フォルダの信頼の確認は、`--settings` でそのセッションだけ clone を信頼させて出さない（設定ファイルには保存されない。使い捨ての clone だけを信頼させる）。許可の画面が出たら、Claude は答えずにユーザーに見せる。
+  - 結果は、画面から読まずに、clone の中の `review-report.md` に書かせて読む。
+  - clone の `origin/*` は元のリポジトリの手元のブランチを写したもので古いことがあるので、元のリポジトリの `refs/remotes/origin/*` を clone に写して、比べる基点をそろえる。依頼文・結果・PR のコメントのファイルは clone の `.git/info/exclude` で `git status` から外す（agy のこの手順の最初のレビューで、差分にマージ済みのファイルが混ざること、`?? review-brief.md` が出ることを再現した）。
+  - agy は clone の外を読めず、ネットワークにも出られないので、brief.md の「対象と準備」（checkout・apply・fetch・gh api）は差し替え、準備は親が済ませる。PR のコメントは、親が取ってきて clone に置く。
+  - hc を打つ前に、Herdr の core が動いているかを見る。止まっていれば hc を打たずにユーザーに聞く（グローバルの CLAUDE.md の決まり）。
+  - 起動を待ってから `hc send --if idle --wait` で送り、`done`・`blocked`・`error`・`finished` で分ける。ターミナルの名前は小文字だけ（hc の決まり）。
