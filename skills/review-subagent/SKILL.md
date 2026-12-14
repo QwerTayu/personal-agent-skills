@@ -6,7 +6,7 @@ description: セルフレビューや敵対的評価、PR のレビューを、�
 # review-subagent
 
 レビューは、作業しているセッションとは別のエージェントに頼む。同じ文脈を持ったままだと、自分の書いたものを甘く見てしまうからだ。
-レビュー役は、モデルの違う 3 人を同時に起こす（モデルが違うと、見つけるバグも違うため）。Claude のレビュー役は Agent ツールで起こすサブエージェントで、`isolation: "worktree"` で自分の worktree の中で動く。agy と codex のレビュー役は hc で Herdr のターミナルに起こし、clone の中で動く（agy は scratchpad、codex は `~/.cache/review-subagent/` の clone）。どちらも作業ツリーを汚さずに、試しのファイルを置いたりコマンドを動かしたりできる。
+レビュー役は、モデルの違う 3 人を同時に起こす（モデルが違うと、見つけるバグも違うため）。Claude のレビュー役は Agent ツールで起こすサブエージェントで、`isolation: "worktree"` で自分の worktree の中で動く。agy と codex のレビュー役は hc で Herdr のターミナルに起こし、clone の中で動く（agy は scratchpad、codex は `~/.cache/review-subagent/` の clone）。どれも作業ツリーを汚さずに、試しのファイルを置いたりコマンドを動かしたりできる。
 決まったことの経緯は [requirements.md](requirements.md) にある。
 
 ## 1. 自分でレビューするか決める
@@ -65,7 +65,7 @@ scratchpad に `review-models.json` があれば、聞かずにその 3 人に�
 
 1. **fable・opus・agy（おすすめ）**: Claude 2 人と、Claude 以外のモデル 1 人。見落としの傾向がいちばん分かれる。agy は Herdr のターミナルで動き、Agent ツールの 2 人より時間がかかることがある。
 2. **pstack-models.md のとおり**: `~/.claude/rules/pstack-models.md` の `interrogate reviewers` の行（今は fable high・opus high・親のモデル）。行やファイルがなければ `fable high, opus high, inherit-parent`。親のモデルが opus なら、opus が 2 人になり、モデルは実質 2 種類。
-3. **fable・opus・sonnet**: Claude だけで 3 種類。agy を使わないので速いが、見落としの傾向は似やすい。
+3. **fable・opus・sonnet**: Claude だけで 3 種類。agy・codex を使わないので速いが、見落としの傾向は似やすい。
 4. **fable・agy・codex**: モデルを作った会社が 3 社に分かれる。agy と codex の 2 人が Herdr のターミナルで動くので、いちばん時間がかかる。codex は、その場所（`~/.cache/review-subagent/codex-<x>`）を初めて使うとき、フォルダの信頼の確認で止まり、ユーザーに「Trust」を選んでもらう（次からは出ない。そのかわり、そこにあとから置くリポジトリも信頼される。レビューする中身に `.codex/` があれば、起こす前に止めて聞く）。
 
 `review-models.json` には、選んだものを `["fable high", "opus high", "agy"]`・`["fable high", "opus high", "inherit-parent"]`・`["fable high", "opus high", "sonnet high"]`・`["fable high", "agy", "codex"]` のように書く。ユーザーが「Other」で書いたもの（haiku・agy 2 人など）は、そのとおりにし、effort を言われなければ `high` を付けて書く。おすすめの理由として、親のモデル（今のセッションのモデル）が何かと、それで 2 と 1 がどう違うかを、質問の文に 1 行で書く。

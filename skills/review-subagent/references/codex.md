@@ -1,6 +1,6 @@
 # codex をレビュー役にする
 
-SKILL.md の 3 で、レビュー役の 1 人に codex（OpenAI の Codex CLI）が選ばれたときの手順。agy と同じく、Agent ツールでは起こせないので、hc で Herdr のターミナルに起こし、`hc send` で頼む。ヘッドレスの `codex exec` は使わない（agy の `-p` と同じく、preferences の決まり）。
+SKILL.md の 3 で、レビュー役の 1 人に codex（OpenAI の Codex CLI）が選ばれたときの手順。agy と同じく、Agent ツールでは起こせないので、hc で Herdr のターミナルに起こし、`hc send` で頼む。ヘッドレスの `codex exec` は使わない（preferences の決まりは agy の `-p` についてだが、同じ考え方で、herdr-core も agent を対話の形で動かすように書いている）。
 
 手順の大部分は [agy.md](agy.md) と同じ。ここには違うところだけを書く。記号（`X`・`<x>`・`<sha7>`・`<元>`）も agy.md と同じ。
 
@@ -24,7 +24,7 @@ else
 fi
 ```
 
-このあとの checkout・`refs/remotes/origin/*` の写し・`.git/info/exclude` は、agy.md の 1 と同じ。
+このあとの checkout・`refs/remotes/origin/*` の写し・`.git/info/exclude` と、その下の箇条書き（PR のときの fetch、リモートのないリポジトリ、コミットしていない変更とまだ追加していないファイルの扱い）は、agy.md の 1 と同じ。
 
 - codex は、フォルダを信頼するかを、パスごとに `~/.codex/config.toml`（dotfiles-private へのリンク）に保存する。起動の引数 `-c 'projects."<パス>".trust_level="trusted"'` では確認を飛ばせない（2026-12-14 に試した）。scratchpad のパスはセッションごとに変わるので、scratchpad に作ると、レビューのたびに確認で止まり、消えたパスの記録が dotfiles-private に溜まっていく。決まった場所なら、ユーザーが一度信頼すれば、次からは確認が出ない（同じパスに作り直して確かめた）。
 - `<x>` はレビュー役の文字（a・b・c）。SHA を入れない（入れるとパスが毎回変わる）。
