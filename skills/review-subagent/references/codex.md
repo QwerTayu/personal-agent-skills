@@ -35,7 +35,7 @@ fi
 
 ## 2. 依頼文を置く
 
-agy.md の 2 と同じ（「対象と準備」を差し替え、最後に「review-report.md に書く」を足す）。codex の sandbox（`workspace-write`）も、clone の外に書けず、ネットワークにも出られない。
+agy.md の 2 と同じ（「対象と準備」を差し替え、最後に「review-report.md に書く」を足す）。codex の sandbox（`workspace-write`）は、agy と違うところがある。ネットワークには出られないが、clone の外も読める（ホームのファイルも聞かずに読む）。書けるのは clone の中と、`/tmp`（scratchpad を含む）・`$TMPDIR`。clone の `.git` には書けないので、clone の中で `git checkout`・`git commit`・`git stash` はできない（試しのリポジトリを clone の中に `git init` で作ることはできる）。そのため、依頼文の「試しのファイルは、このフォルダの中に置く」は sandbox では守られていない。`/tmp` に置かれたものは 6 の写しに入らない（PR #11 のレビューの R6。`codex sandbox` で確かめた）。
 
 ## 3. 起こして頼む
 
@@ -54,7 +54,7 @@ hc wait review-<sha7>-<x> --timeout 30
 hc get review-<sha7>-<x>    # status.state と records を見る
 ```
 
-- `-s workspace-write` は clone の中だけ書ける。`-a never` は、コマンドの許可を聞かない（sandbox の外に出るコマンドは失敗する）。
+- `-s workspace-write` で書けるのは、clone の中と `/tmp`・`$TMPDIR`（2 の注意のとおり）。`-a never` は、コマンドの許可を聞かない（sandbox の外に出るコマンドは失敗する）。
 - `-c` を付けると、画面の下に「1 warning」と出る（共有のサーバーを使わず、embedded mode で動くという知らせ）。レビューには差し支えない。
 - **初めてのパスでは、フォルダの信頼の確認で止まる**。`hc get` の `records` に `"startup/trust": {"state": "blocked"}` が出る。Claude は答えない。ユーザーに、Herdr のターミナル `review-<sha7>-<x>` で「1. Trust and continue」を選んでもらう。そのとき、信頼する先は `~/.cache/review-subagent/codex-<x>` だけで、次からこのパスでは確認が出ないこと、このパスにあとから置くリポジトリ（他人の PR を含む）も信頼することになること（`.codex/` があれば、起こす前に Claude が止めて聞く）を添える。答えてもらったら、`hc wait review-<sha7>-<x> --timeout 30` で `idle` になったかを見てから送る。
 - 送るのは agy.md の 3 と同じ。
