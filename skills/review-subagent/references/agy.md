@@ -37,7 +37,7 @@ printf '%s\n' /review-brief.md /review-report.md /pr-comments.json >> "$c/.git/i
 
 - **「対象と準備」は差し替える**。brief.md の準備（`git checkout`・`git apply`・元のリポジトリからのコピー・`git fetch`・`gh api`）は、親が 1 で済ませてある。agy の sandbox は clone の外を読めず、ネットワークにも出られないので、そのまま書くと失敗する。代わりに次を書く。
   - 準備は済んでいる。今いるフォルダが、レビューする SHA を checkout し、コミットしていない変更も当てた clone。`git checkout`・`git worktree`・`git apply`・`git fetch`・元のリポジトリからのコピー・`gh` はしない。
-  - 見る差分（`git diff origin/<比べるブランチ>...HEAD`。リモートがなければ `<比べるブランチ>...HEAD`）。
+  - 見る差分（`git diff origin/<比べるブランチ>...HEAD`。リモートがなければ `<比べるブランチ>...HEAD`）。ローカルのレビューでコミットしていない変更を当てたときは、`git diff HEAD` も見る。まだ追加していないファイルを写したときは、そのパスの一覧も書き、1 つずつ読むように書く（`git diff` には出ないため）。
   - PR のときは、すでに出ている指摘は `pr-comments.json` にある（親が `gh api --paginate` の 2 つを打って、結果を 1 つのファイルにして置く）。ここにある指摘は出さない。
   - git が全体の設定を読めずに失敗したら、`GIT_CONFIG_GLOBAL=/dev/null git …` で打つ。
   - 試しのファイルは、このフォルダの中に置く。確かめ方も、このフォルダの中で打てる形で書く。
@@ -60,7 +60,7 @@ hc send review-<sha7>-<x> --if idle --wait --timeout 590 \
 
 ## 4. 終わるのを待つ
 
-`hc send --wait` と `hc wait` が返す JSON の `status`（`"status":"done"` のような文字列）で分ける。`hc get review-<sha7>-<x>` で見るときは、形が違い、`status.state` が同じ値で、上の段の `state` が `live`・`finished`（ターミナルが生きているか）になる。agy が 2 人以上いるときは、`hc wait --children any` でまとめて待ち、戻るたびに 1 人ずつ見る。
+`hc send --wait` と `hc wait` が返す JSON の `status`（`"status":"done"` のような文字列）で分ける。`hc get review-<sha7>-<x>` で見るときは、形が違い、`status.state` が同じ値で、上の段の `state` が `live`・`finished`（ターミナルが生きているか）になる。hc で起こしたレビュー役（agy・codex）が 2 人以上いるときは、`hc wait --children any` でまとめて待ち、戻るたびに 1 人ずつ見る。
 
 | status・state | すること |
 |---|---|
