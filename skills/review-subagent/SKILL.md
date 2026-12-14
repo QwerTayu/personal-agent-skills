@@ -72,7 +72,7 @@ scratchpad に `review-models.json` があれば、聞かずにその 3 人に�
 
 ### 起こす
 
-- Claude のモデルは、`fable high` なら `model: "fable", effort: "high"` のように渡す。`inherit-parent`・`auto`（親のモデル）なら、`model` も `effort` も付けない。`agy` は、agy の既定のモデルを `--effort high` で使う。`codex` は、codex の既定のモデルを `-c model_reasoning_effort=high` で使う。
+- Claude のモデルは、`fable high` なら `model: "fable", effort: "high"` のように渡す。`inherit-parent`・`auto`（親のモデル）なら、`model` も `effort` も付けない。`agy` は、agy の既定のモデルを `--effort high` で使う。`codex` は、codex の既定のモデルを `--no-daemon -c model_reasoning_effort=high` で使う。
 - **Claude のレビュー役**は、Agent ツールを `subagent_type: "general-purpose"`、`isolation: "worktree"` で呼ぶ。Claude が 2 人以上なら、1 つのメッセージで並べて呼ぶ。
 - **agy のレビュー役**は、Agent ツールでは起こせないので、[references/agy.md](references/agy.md) のとおりに、scratchpad の clone の中で hc から起こす。Agent ツールを呼ぶのと同じメッセージで始める。
 - **codex のレビュー役**も同じく、[references/codex.md](references/codex.md) のとおりに、`~/.cache/review-subagent/codex-<x>` の clone の中で hc から起こす。
