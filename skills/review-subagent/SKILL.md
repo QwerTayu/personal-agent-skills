@@ -1,6 +1,6 @@
 ---
 name: review-subagent
-description: セルフレビューや敵対的評価、PR のレビューを、文脈を持たないレビュー役 3 人（モデルの違うパネル。Claude のサブエージェントと agy から、セッションで最初に使うときにユーザーに選んでもらう）に、それぞれの worktree か clone の中で頼む。バグの指摘は動かして確かめさせ、依頼した側も打ち直して再現を確かめ、3 人分をまとめて R1, R2 … と番号を付けて見せる。「セルフレビューして」「敵対的評価をして」「PR をレビューして」と頼まれたとき、また code-review / security-review を使う前に、まずこの skill を読む。自分がレビュー役のサブエージェントのときは使わない。報告だけで止まり、直さない。直すところまで頼まれたとき（「レビューして直して」）は review-fix を使う。
+description: セルフレビューや敵対的評価、PR のレビューを、文脈を持たないレビュー役 3 人（モデルの違うパネル。Claude のサブエージェントと agy から、セッションで最初に使うときにユーザーに選んでもらう）に、それぞれの worktree か clone の中で頼む。バグの指摘は動かして確かめさせ、依頼した側も打ち直して再現を確かめ、3 人分をまとめて R1, R2 … と番号を付けて見せる。「セルフレビューして」「敵対的評価をして」「PR をレビューして」と頼まれたとき、また code-review / security-review を使う前に、まずこの skill を読む。自分がレビュー役のときは使わない。報告だけで止まり、直さない。直すところまで頼まれたとき（「レビューして直して」）は review-fix を使う。
 ---
 
 # review-subagent
@@ -64,14 +64,14 @@ scratchpad に `review-models.json` があれば、聞かずにその 3 人に�
 聞くときの選択肢（どれも 3 人。おすすめを先頭に置く）:
 
 1. **fable・opus・agy（おすすめ）**: Claude 2 人と、Claude 以外のモデル 1 人。見落としの傾向がいちばん分かれる。agy は Herdr のターミナルで動き、Agent ツールの 2 人より時間がかかることがある。
-2. **pstack-models.md のとおり**: `~/.claude/rules/pstack-models.md` の `interrogate reviewers` の行（今は fable high・opus high・親のモデル）。親のモデルが opus なら、opus が 2 人になり、モデルは実質 2 種類。
+2. **pstack-models.md のとおり**: `~/.claude/rules/pstack-models.md` の `interrogate reviewers` の行（今は fable high・opus high・親のモデル）。行やファイルがなければ `fable high, opus high, inherit-parent`。親のモデルが opus なら、opus が 2 人になり、モデルは実質 2 種類。
 3. **fable・opus・sonnet**: Claude だけで 3 種類。agy を使わないので速いが、見落としの傾向は似やすい。
 
-ユーザーが「Other」で書いたもの（haiku・agy 2 人など）は、そのとおりにする。おすすめの理由として、親のモデル（今のセッションのモデル）が何かと、それで 2 と 1 がどう違うかを、質問の文に 1 行で書く。
+`review-models.json` には、選んだものを `["fable high", "opus high", "agy"]`・`["fable high", "opus high", "inherit-parent"]`・`["fable high", "opus high", "sonnet high"]` のように書く。ユーザーが「Other」で書いたもの（haiku・agy 2 人など）は、そのとおりにし、effort を言われなければ `high` を付けて書く。おすすめの理由として、親のモデル（今のセッションのモデル）が何かと、それで 2 と 1 がどう違うかを、質問の文に 1 行で書く。
 
 ### 起こす
 
-- Claude のモデルは、`fable high` なら `model: "fable", effort: "high"` のように渡す。`inherit-parent`（親のモデル）なら、`model` も `effort` も付けない。
+- Claude のモデルは、`fable high` なら `model: "fable", effort: "high"` のように渡す。`inherit-parent`・`auto`（親のモデル）なら、`model` も `effort` も付けない。`agy` は、agy の既定のモデルを `--effort high` で使う。
 - **Claude のレビュー役**は、Agent ツールを `subagent_type: "general-purpose"`、`isolation: "worktree"` で呼ぶ。Claude が 2 人以上なら、1 つのメッセージで並べて呼ぶ。
 - **agy のレビュー役**は、Agent ツールでは起こせないので、[references/agy.md](references/agy.md) のとおりに、scratchpad の clone の中で hc から起こす。Agent ツールを呼ぶのと同じメッセージで始める。
 - どちらも、前のレビューの内容を持ち込まないよう、レビューごとに新しく起こす（前のレビュー役に SendMessage で続きを頼まない）。
@@ -104,7 +104,7 @@ scratchpad に `review-models.json` があれば、聞かずにその 3 人に�
 ## 5. 片付ける
 
 レビュー役の worktree は、作業しているリポジトリの中の `.claude/worktrees/agent-…` に、ブランチ `worktree-agent-…` で作られる。何も変えずに終われば自動で消えるが、パッチを当てた、依存を入れた、PR の SHA に checkout した、などで中身が変わっていると、worktree もブランチも残る。残ると、作業しているリポジトリの `git status` に `?? .claude/` と出て、`git add -A` でコミットに入ってしまう。
-そのため、打ち直しが終わったら、依頼した側が 3 人分と、4 で作った一時の worktree を必ず消す。agy のレビュー役は worktree ではなく clone なので、この節の代わりに [references/agy.md](references/agy.md) の 6 のとおりに片付ける（試しのファイルの写し先は同じ `review-repro/…/<X>/`）。
+そのため、打ち直しが終わったら、依頼した側が Claude のレビュー役の worktree と、4 で作った一時の worktree を、この節のとおりに必ず消す。agy のレビュー役の clone は、[references/agy.md](references/agy.md) の 6 のとおりに片付ける（試しのファイルの写し先は同じ `review-repro/…/<X>/`）。
 
 消す前に、レビュー役が worktree に置いた試しのファイル（未追跡のもの）を、scratchpad の `review-repro/<レビューした SHA の先頭 7 文字>/<A・B・C>/` に、worktree の中と同じパスで写す。review-fix の確かめ役が、もとの再現スクリプトを打ち直すのに使うため（2026-12-11。写さずに消して、確かめ役に渡せなかった）。結果の最後に、写した場所を書く。終わった知らせ（または Agent ツールの結果）に、worktree の場所とブランチ名が付いてくる。
 
