@@ -72,6 +72,15 @@ scratchpad に `review-models.json` があれば、聞かずにその 3 人に�
 
 `review-models.json` には、選んだものを `["fable high", "opus high", "agy"]`・`["fable high", "opus high", "inherit-parent"]`・`["fable high", "opus high", "sonnet high"]`・`["fable high", "agy", "codex"]` のように書く。ユーザーが「Other」で書いたもの（haiku・agy 2 人など）は、そのとおりにし、effort を言われなければ `high` を付けて書く。おすすめの理由として、親のモデル（今のセッションのモデル）が何かと、それで 2 と 1 がどう違うかを、質問の文に 1 行で書く。
 
+### 実装したモデルを主なレビュー役にしない
+
+実装を Codex や agy に頼んだ変更では、書いたモデルが自分のコミットの主なレビュー役にならないようにする（同じモデルは、自分の見落としを同じように見落とすため。グローバルの CLAUDE.md の「役割の分け方」）。
+
+- 書いたモデルは、コミットの最後の行で分かる（Codex は `Assisted-by: Codex CLI`、agy は `Assisted-by: Antigravity CLI (agy)`、印のないものは Claude）。2 で決めた範囲のコミットを `git log --format='%h %s%n%b' <基点>..<HEAD>` で見て、モデルごとに分ける。
+- 書いたモデルが 1 つだけで、そのモデルが `review-models.json` の 3 人に入っていれば、その 1 人を外し、Claude のサブエージェント（3 人に入っていないモデル。fable・opus・sonnet の順で選ぶ）に替える。替えたことを結果のモデルの表に書く。
+- 書いたモデルが 2 つ以上（途中で Codex から agy に替わった、など）なら、3 人とも変更全体を見せたうえで、それぞれに「自分が書いていないコミット」を重点的に見てもらう。重点のコミットの一覧だけを、その人の依頼文の「狙い」の下に足す（書いたモデルの名前や、ほかのレビュー役のことは書かない）。
+- Codex の 5 時間の枠が足りずに codex のレビュー役を起こせないときは、急ぎでなければ待つ。待つときは、worktree の一番上に `REVIEW-PENDING.md`（レビューする範囲・どのコミットを誰が書いたか・枠が戻る時刻・頼むレビュー役）を書き、戻る時刻に CronCreate で 1 回だけの予約を入れる。待てないときは、空いた分を Claude のサブエージェントで埋め、そのことを結果に書く。レビューが終わったら `REVIEW-PENDING.md` を消す（残っていると、`guard.py` が PR の作成・ready・マージを止める）。
+
 ### 起こす
 
 - Claude のモデルは、`fable high` なら `model: "fable", effort: "high"` のように渡す。`inherit-parent`・`auto`（親のモデル）なら、`model` も `effort` も付けない。`agy` は、agy の既定のモデルを `--effort high` で使う。`codex` は、codex の既定のモデルを `--no-daemon -c model_reasoning_effort=high` で使う。
