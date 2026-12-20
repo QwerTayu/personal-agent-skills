@@ -67,7 +67,7 @@ hc send review-<sha7>-<x> --if idle --wait --timeout 590 \
 
 ## 4〜5. 待つ・結果を読む
 
-agy.md の 4・5 と同じ。
+agy.md の 4・5 と同じ。ただし、使用量の上限で止まったときは、返さなかったものとはせず、SKILL.md の 3 の「codex の枠が足りないとき」のとおり Claude のサブエージェントで埋める。
 
 ## 6. 片付ける
 
