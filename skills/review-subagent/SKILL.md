@@ -126,7 +126,7 @@ scratchpad に `review-models.json` があれば、聞かずにその 3 人に�
 
 ### 後回しにする（`REVIEW-PENDING.md`）
 
-会話が要約されても忘れないよう、後回しにしたレビューをファイルに残す。`guard.py` の `check_review_pending` が、このファイルがある作業ツリーからの PR の作成・ready・マージを止める。
+会話が要約されても忘れないよう、後回しにしたレビューをファイルに残す。同じリポジトリのどれかの worktree にこのファイルがあるあいだ、`guard.py` の `check_review_pending` が、そのリポジトリの PR の作成・ready・マージを全部止める（どの PR かは見ない。後回しにした PR と関係のない PR も止まる）。通すのは、ヘルプ・`gh pr ready --undo`・`gh pr merge --disable-auto` と、宛先がはっきり別のリポジトリのものだけ。
 
 - 置き場所は、レビューする変更の worktree の一番上。PR のレビューで手元にその worktree がなければ、今の作業ツリーの一番上に置く。
 - 同じ名前のファイルがあり、1 行目が `# REVIEW-PENDING` でなければ（ユーザーのファイル）、書かずにユーザーに聞く。
