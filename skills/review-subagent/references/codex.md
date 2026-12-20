@@ -69,6 +69,14 @@ hc send review-<sha7>-<x> --if idle --wait --timeout 590 \
 
 agy.md の 4・5 と同じ。ただし、使用量の上限で止まったときは、返さなかったものとはせず、SKILL.md の 3 の「codex の枠が足りないとき」のとおり Claude のサブエージェントで埋める。
 
+上限で止まった codex は、落ちずにターンを終えて入力待ちに戻るので、status は `error` ではなく `done` になる（会話の記録では、ターンの終わりの `task_complete` に `"codex_error_info":"usage_limit_exceeded"` と「You’ve hit your usage limit」が入る。2026-12-21 に確かめた）。そのため、`done` なのに `review-report.md` がないときは、返さなかったものとする前に、画面の最後を見る。
+
+```sh
+hc read review-<sha7>-<x> --lines 40 | grep -i 'usage limit'
+```
+
+出れば上限で止まったものとして、SKILL.md の 3 の「codex の枠が足りないとき」に従う。出なければ、agy.md の 4 のとおり返さなかったものとする。
+
 ## 6. 片付ける
 
 agy.md の 6 と同じ（試しのファイルを `review-repro/<sha7>/<X>/` に写す、`hc kill`・`hc rm`）。clone は、最後に `rm -rf "$c" "$c.lock"` でロックと一緒に消す（clone を消し終えてからロックを返す）。clone は消すが、信頼の記録は `~/.codex/config.toml` に残しておく（次のレビューで、同じパスを確認なしで使うため）。
