@@ -33,7 +33,7 @@ printf '%s\n' /review-brief.md /review-report.md /pr-comments.json >> "$c/.git/i
 
 ## 2. 依頼文を置く
 
-[brief.md](brief.md) のとおりに書いた依頼文（3 人に同じ文）を、`$c/review-brief.md` に書く。ただし agy の分は、次の 2 か所を変える。
+[brief.md](brief.md) のとおりに書いた依頼文（3 人に同じ文。重点の一覧だけは agy の分）を、`$c/review-brief.md` に書く。ただし agy の分は、次の 2 か所を変える。
 
 - **「対象と準備」は差し替える**。brief.md の準備（`git checkout`・`git apply`・元のリポジトリからのコピー・`git fetch`・`gh api`）は、親が 1 で済ませてある。agy の sandbox は clone の外を読めず、ネットワークにも出られないので、そのまま書くと失敗する。代わりに次を書く。
   - 準備は済んでいる。今いるフォルダが、レビューする SHA を checkout し、コミットしていない変更も当てた clone。`git checkout`・`git worktree`・`git apply`・`git fetch`・元のリポジトリからのコピー・`gh` はしない。
