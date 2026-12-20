@@ -47,6 +47,16 @@ description: セルフレビューや敵対的評価、PR のレビューを、�
 
   レビューするのは `headRefOid` の SHA と決めて、依頼に書く。PR が今のリポジトリのものでなければ、ユーザーに聞く。
 
+  続けて、PR のコミットと基点を手元に取ってくる。3 で書いたモデルを数えるときに要る（取ってくる前は、`<基点>..<headRefOid>` が `Invalid revision range` で失敗する。手元の `HEAD` で数えると、別のブランチを数えてしまう）。取ってきたものが `headRefOid` と違えば（あいだに push された）、`gh pr view` からやり直す。
+
+  ```sh
+  git fetch origin <baseRefName>
+  git fetch origin pull/<PR 番号>/head
+  [ "$(git rev-parse FETCH_HEAD)" = <headRefOid> ] && echo ok
+  ```
+
+  比べる基点は `origin/<baseRefName>` にする（レビュー役と同じ）。
+
 - **前にレビューした変更をもう一度**と頼まれたときは、前にレビューした SHA と今の差分の `git patch-id --stable` を比べる。同じ（rebase しただけで中身が変わっていない）なら、前の結果がそのまま使えると伝え、起こし直すかを聞く。
 
 - **狙いを言い直す**: ユーザーの言葉・コミットのメッセージ・PR の説明から、この変更が何をするためのものかを 2〜3 行で書く。狙いが分からなければ、ユーザーに聞く。結果の最初にもこの狙いを書く。
@@ -81,6 +91,8 @@ scratchpad に `review-models.json` があれば、聞かずにその 3 人に�
   ```sh
   git log --no-merges --format='%h %s | %(trailers:key=Assisted-by,valueonly,separator=%x2C )' <基点>..<レビューする SHA>
   ```
+
+  レビューする SHA は、ローカルなら `HEAD`、PR なら `headRefOid`（2 で取ってきたもの）。
 
 - 数えるのは `Assisted-by` にあるモデル（Codex・agy）だけ。印のないコミット（Claude や人が書いたもの）は、数に入れない。`Assisted-by` が 1 件もなければ、この節は飛ばす。
 - 書いたモデルが 1 つだけで、そのモデルが `review-models.json` の 3 人に入っていれば、その 1 人を外し、Claude のサブエージェント（3 人に入っていないモデル。fable・opus・sonnet の順で選ぶ）に替える。替えたことを結果のモデルの表に書く。
