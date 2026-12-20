@@ -76,9 +76,15 @@ scratchpad に `review-models.json` があれば、聞かずにその 3 人に�
 
 実装を Codex や agy に頼んだ変更では、書いたモデルが自分のコミットの主なレビュー役にならないようにする（同じモデルは、自分の見落としを同じように見落とすため。グローバルの CLAUDE.md の「役割の分け方」）。
 
-- 書いたモデルは、コミットの最後の行で分かる（Codex は `Assisted-by: Codex CLI`、agy は `Assisted-by: Antigravity CLI (agy)`、印のないものは Claude）。2 で決めた範囲のコミットを `git log --format='%h %s%n%b' <基点>..<HEAD>` で見て、モデルごとに分ける。
+- 書いたモデルは、コミットの trailer の `Assisted-by:` で分かる（Codex は `Assisted-by: Codex CLI`、agy は `Assisted-by: Antigravity CLI (agy)`）。Claude が代わりにコミットすると、後ろに `Co-Authored-By:` などが続くので、最後の行では見ない。本文の中で触れただけの行を拾わないよう、git に trailer を取り出させる。マージコミットは数えない。
+
+  ```sh
+  git log --no-merges --format='%h %s | %(trailers:key=Assisted-by,valueonly,separator=%x2C )' <基点>..<レビューする SHA>
+  ```
+
+- 数えるのは `Assisted-by` にあるモデル（Codex・agy）だけ。印のないコミット（Claude や人が書いたもの）は、数に入れない。`Assisted-by` が 1 件もなければ、この節は飛ばす。
 - 書いたモデルが 1 つだけで、そのモデルが `review-models.json` の 3 人に入っていれば、その 1 人を外し、Claude のサブエージェント（3 人に入っていないモデル。fable・opus・sonnet の順で選ぶ）に替える。替えたことを結果のモデルの表に書く。
-- 書いたモデルが 2 つ以上（途中で Codex から agy に替わった、など）なら、3 人とも変更全体を見せたうえで、それぞれに「自分が書いていないコミット」を重点的に見てもらう。重点のコミットの一覧だけを、その人の依頼文の「狙い」の下に足す（書いたモデルの名前や、ほかのレビュー役のことは書かない）。
+- 書いたモデルが 2 つ（途中で Codex から agy に替わった、など）なら、3 人とも変更全体を見せたうえで、それぞれに「自分が書いていないコミット」を重点的に見てもらう。Claude のレビュー役には、`Assisted-by` のあるコミットを重点にする。重点のコミットの一覧だけを、その人の依頼文の「狙い」の下に足す（書いたモデルの名前や、ほかのレビュー役のことは書かない）。
 - Codex の 5 時間の枠が足りずに codex のレビュー役を起こせないときは、急ぎでなければ待つ。待つときは、worktree の一番上に `REVIEW-PENDING.md`（レビューする範囲・どのコミットを誰が書いたか・枠が戻る時刻・頼むレビュー役）を書き、戻る時刻に CronCreate で 1 回だけの予約を入れる。待てないときは、空いた分を Claude のサブエージェントで埋め、そのことを結果に書く。レビューが終わったら `REVIEW-PENDING.md` を消す（残っていると、`guard.py` が PR の作成・ready・マージを止める）。
 
 ### 起こす
