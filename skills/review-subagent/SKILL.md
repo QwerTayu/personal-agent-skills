@@ -117,7 +117,7 @@ scratchpad に `review-models.json` があれば、聞かずにその 3 人に�
 
   ```sh
   top=$(git rev-parse --show-toplevel)
-  git -C "$top" check-ignore -q REVIEW-PENDING.md || echo /REVIEW-PENDING.md >> "$(git -C "$top" rev-parse --git-path info/exclude)"
+  git -C "$top" check-ignore -q REVIEW-PENDING.md || echo /REVIEW-PENDING.md >> "$(git -C "$top" rev-parse --path-format=absolute --git-path info/exclude)"
   ```
 
 - 1 行目は `# REVIEW-PENDING`。そのあとに、1 件を 1 節（`## <PR 番号かブランチ> <レビューする SHA>`）で書く。節には、レビューする範囲・どのコミットを誰が書いたか・枠が戻る時刻・頼むレビュー役を書く。すでにファイルがあれば読み、ほかの件の節は残したまま足す。
