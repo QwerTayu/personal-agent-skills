@@ -47,6 +47,16 @@ description: セルフレビューや敵対的評価、PR のレビューを、�
 
   レビューするのは `headRefOid` の SHA と決めて、依頼に書く。PR が今のリポジトリのものでなければ、ユーザーに聞く。
 
+  続けて、PR のコミットと基点を手元に取ってくる。3 で書いたモデルを数えるときに要る（取ってくる前は、`<基点>..<headRefOid>` が `Invalid revision range` で失敗する。手元の `HEAD` で数えると、別のブランチを数えてしまう）。取ってきたものが `headRefOid` と違えば（あいだに push された）、`gh pr view` からやり直す。
+
+  ```sh
+  git fetch origin <baseRefName>
+  git fetch origin pull/<PR 番号>/head
+  [ "$(git rev-parse FETCH_HEAD)" = <headRefOid> ] && echo ok
+  ```
+
+  比べる基点は `origin/<baseRefName>` にする（レビュー役と同じ）。
+
 - **前にレビューした変更をもう一度**と頼まれたときは、前にレビューした SHA と今の差分の `git patch-id --stable` を比べる。同じ（rebase しただけで中身が変わっていない）なら、前の結果がそのまま使えると伝え、起こし直すかを聞く。
 
 - **狙いを言い直す**: ユーザーの言葉・コミットのメッセージ・PR の説明から、この変更が何をするためのものかを 2〜3 行で書く。狙いが分からなければ、ユーザーに聞く。結果の最初にもこの狙いを書く。
@@ -72,6 +82,66 @@ scratchpad に `review-models.json` があれば、聞かずにその 3 人に�
 
 `review-models.json` には、選んだものを `["fable high", "opus high", "agy"]`・`["fable high", "opus high", "inherit-parent"]`・`["fable high", "opus high", "sonnet high"]`・`["fable high", "agy", "codex"]` のように書く。ユーザーが「Other」で書いたもの（haiku・agy 2 人など）は、そのとおりにし、effort を言われなければ `high` を付けて書く。おすすめの理由として、親のモデル（今のセッションのモデル）が何かと、それで 2 と 1 がどう違うかを、質問の文に 1 行で書く。
 
+### 実装したモデルを主なレビュー役にしない
+
+実装を Codex や agy に頼んだ変更では、書いたモデルが自分のコミットの主なレビュー役にならないようにする（同じモデルは、自分の見落としを同じように見落とすため。グローバルの CLAUDE.md の「役割の分け方」）。
+
+- 先に、コミットしていない変更を見る（ローカルのレビューのときだけ。PR では見ない）。コミットしていない変更は履歴に出ないので、数えられない。このセッションで Codex や agy に頼んだ変更がまだコミットされていなければ、先に `Assisted-by` を付けてコミットし、2 からやり直す（グローバルの CLAUDE.md のとおり、Codex の分は Claude がコミットする）。誰が書いたか分からない書きかけは、コミットせずにユーザーに聞く。
+- 書いたモデルは、コミットの trailer の `Assisted-by:` で分かる（Codex は `Assisted-by: Codex CLI`、agy は `Assisted-by: Antigravity CLI (agy)`）。Claude が代わりにコミットすると、後ろに `Co-Authored-By:` などが続くので、最後の行では見ない。本文の中で触れただけの行を拾わないよう、git に trailer を取り出させる。マージコミットは数えない。
+
+  ```sh
+  git log --no-merges --format='%h %s | %(trailers:key=Assisted-by,valueonly,separator=%x2C )' <基点>..<レビューする SHA>
+  ```
+
+  レビューする SHA は、ローカルなら `HEAD`、PR なら `headRefOid`（2 で取ってきたもの）。
+
+  git が trailer として取り出すのは、最後の段落だけ。`Assisted-by:` と `Co-Authored-By:` のあいだに空行があると、何も言わずに見落とす。そのため、行の頭に `Assisted-by:` があるコミットも出して比べる。
+
+  ```sh
+  git log --no-merges --format=%h --grep='^Assisted-by:' <基点>..<レビューする SHA>
+  ```
+
+  ここに出たのに、上で `|` の後ろが空のコミットがあれば、数えずにユーザーに見せて、誰が書いたかを聞く（本文で触れただけの行もここに出るので、決めつけない）。
+
+- 数えるのは `Assisted-by` にあるモデル（Codex・agy）だけ。印のないコミット（Claude や人が書いたもの）は、数に入れない。`Assisted-by` が 1 件もなければ、この節は飛ばす。
+- 書いたモデルが 1 つだけで、そのモデルが `review-models.json` の 3 人に入っていれば、そのモデルの枠を全部（agy 2 人なら 2 人とも）外し、Claude のサブエージェントに替える。替えるモデルは、まだ組に入っていないものを fable・opus・sonnet の順で選び、effort は `high` にする。替えるのはこのレビューだけで、`review-models.json` は書き換えない（次のレビューでは、ユーザーが選んだ組に戻す）。替えたことを結果のモデルの表に書く。
+- 書いたモデルが 2 つ（途中で Codex から agy に替わった、など）なら、3 人とも変更全体を見せたうえで、それぞれに「自分が書いていないコミット」を重点的に見てもらう。Claude のレビュー役には、`Assisted-by` のあるコミットを重点にする。重点のコミットの一覧（`<短い SHA> <件名>` を 1 行ずつ）だけを、その人の依頼文の「狙い」の下に足す（書いたモデルの名前や、ほかのレビュー役のことは書かない）。重点が全部のコミットになる人には、一覧を足さない。依頼文が人によって違うのは、この一覧だけにする。
+
+### codex の枠が足りないとき
+
+- 上の「実装したモデルを主なレビュー役にしない」で替えたあとの組に codex がいれば、起こす前に Codex の使用量の枠を見る。
+
+  ```sh
+  python3 -I ~/.claude/skills/review-subagent/scripts/codex-usage.py   # 「primary 33% 2026-12-21 05:38」の形で、枠ごとに使った割合と戻る時刻
+  ```
+
+  記録の最後の `rate_limits` をそのまま読まない。上限に達した直後の行は `limit_id` が `premium` で値が null になり、戻る時刻を過ぎた古い値も残っている。スクリプトは `limit_id` が `codex` の行だけを使い、戻る時刻を過ぎた枠は 0% と出す。何も出なければ（記録がない）、枠は足りているものとして起こす。
+- 週の枠（`secondary`）が 85% を超えていたら、聞かずに codex の枠を Claude のサブエージェントに替える（替え方は上と同じ）。
+- 5 時間の枠（`primary`）が 85% を超えていたら、3 人とも起こさずに、ユーザーに聞く。選んでもらうのは、「戻る時刻（`resets_at`）まで待つ」か「codex の枠を Claude のサブエージェントに替えて今進める」か。待つなら、下の「後回しにする」のとおりにする。
+- 起こしたあとに codex が使用量の上限で止まったら（見分け方は references/codex.md の 4〜5）、待たずに、その枠を Claude のサブエージェントで埋める（ほかの 2 人はもう動いている）。返さなかったものとして 2 人で進める扱いにはしない。
+  1. 止まった codex を片付ける。試しのファイルは写さない（写し先の `review-repro/<sha7>/<X>/` は、埋める Claude の分に使う）。`hc kill review-<sha7>-<x>`・`hc rm review-<sha7>-<x>` のあと、`rm -rf "$c" "$c.lock"` で clone とロックを消す（ロックが残ると、次のレビューで codex の場所が使用中になる）。
+  2. 埋めるモデルは、上の「実装したモデルを主なレビュー役にしない」の替え方と同じ（まだ組に入っていないものを fable・opus・sonnet の順、effort は `high`）。
+  3. 依頼文は、codex の clone 用ではなく、[references/brief.md](references/brief.md) の worktree 用で書き直す。重点の一覧があるときは、Claude のレビュー役の分を使う。呼び名は codex の文字（C など）のまま。
+- 替えたこと・埋めたことは、結果のモデルの表に書く。
+
+### 後回しにする（`REVIEW-PENDING.md`）
+
+会話が要約されても忘れないよう、後回しにしたレビューをファイルに残す。同じリポジトリのどれかの worktree にこのファイルがあるあいだ、`guard.py` の `check_review_pending` が、そのリポジトリの PR の作成・ready・マージを全部止める（どの PR かは見ない。後回しにした PR と関係のない PR も止まる）。通すのは、ヘルプ・`gh pr ready --undo`・`gh pr merge --disable-auto` と、宛先がはっきり別のリポジトリのものだけ。
+
+- 置き場所は、レビューする変更の worktree の一番上。PR のレビューで手元にその worktree がなければ、今の作業ツリーの一番上に置く。
+- 同じ名前のファイルがあり、1 行目が `# REVIEW-PENDING` でなければ（ユーザーのファイル）、書かずにユーザーに聞く。
+- 書く前に、Git に無視させる。無視させないと、再開したときに 2 の未追跡ファイルの一覧に入り、誰が書いたかとほかのレビュー役がレビュー役に渡る。review-fix の書きかけの確かめでも止まり、`git add -A` でコミットにも入る。`info/exclude` は worktree をまたいで共通。
+
+  ```sh
+  top=$(git rev-parse --show-toplevel)
+  git -C "$top" check-ignore -q REVIEW-PENDING.md || echo /REVIEW-PENDING.md >> "$(git -C "$top" rev-parse --path-format=absolute --git-path info/exclude)"
+  ```
+
+- 1 行目は `# REVIEW-PENDING`。そのあとに、1 件を 1 節（`## <PR 番号かブランチ> <レビューする SHA>`）で書く。節には、レビューする範囲・どのコミットを誰が書いたか・枠が戻る時刻・頼むレビュー役を書く。すでにファイルがあれば読み、ほかの件の節は残したまま足す。
+- 戻る時刻に、CronCreate で 1 回だけの予約を入れる。予約の文には、ファイルのパスと節の見出しを書く。
+- 再開するとき（予約が来た・印を見つけた）は、その節の件について 2 からやり直す。PR なら、`gh pr view` の `headRefOid` が節の SHA と違えば、節の見出しを新しい SHA に書き直してから進める。3 で書いたモデルを数え直し、codex の枠ももう一度見る（まだ足りなければ、新しい戻る時刻で予約を入れ直す）。
+- レビューが 6 まで済んだら、その件の節だけを消す。節がなくなったら、ファイルを消す。
+
 ### 起こす
 
 - Claude のモデルは、`fable high` なら `model: "fable", effort: "high"` のように渡す。`inherit-parent`・`auto`（親のモデル）なら、`model` も `effort` も付けない。`agy` は、agy の既定のモデルを `--effort high` で使う。`codex` は、codex の既定のモデルを `--no-daemon -c model_reasoning_effort=high` で使う。
@@ -79,10 +149,10 @@ scratchpad に `review-models.json` があれば、聞かずにその 3 人に�
 - **agy のレビュー役**は、Agent ツールでは起こせないので、[references/agy.md](references/agy.md) のとおりに、scratchpad の clone の中で hc から起こす。Agent ツールを呼ぶのと同じメッセージで始める。
 - **codex のレビュー役**も同じく、[references/codex.md](references/codex.md) のとおりに、`~/.cache/review-subagent/codex-<x>` の clone の中で hc から起こす。
 - どれも、前のレビューの内容を持ち込まないよう、レビューごとに新しく起こす（前のレビュー役に SendMessage で続きを頼まない）。
-- 依頼文（`prompt`）は、[references/brief.md](references/brief.md) のとおりに書き、3 人に同じ文を渡す。自分の結論や見立て、どのモデルか、ほかにもレビュー役がいることは書かない。
+- 依頼文（`prompt`）は、[references/brief.md](references/brief.md) のとおりに書き、3 人に同じ文を渡す（書いたモデルが 2 つのときに足す重点の一覧だけは、人ごとに違う）。自分の結論や見立て、どのモデルか、ほかにもレビュー役がいることは書かない。
 - 3 人を、起こした順にレビュー役 A・B・C と呼ぶ。どれがどのモデルかを控えておく。
 
-起こしたら、3 人が終わるのを待つ。裏で動かしたときは、終わった知らせが届くまで、結果を想像で書かない（agy と codex は知らせが来ないので、references/agy.md の 4 のとおり `hc wait` で待つ）。1 人が何も返さなかった・失敗したときは、2 人で進め、そのことを結果に書く。
+起こしたら、3 人が終わるのを待つ。裏で動かしたときは、終わった知らせが届くまで、結果を想像で書かない（agy と codex は知らせが来ないので、references/agy.md の 4 のとおり `hc wait` で待つ）。1 人が何も返さなかった・失敗したときは、2 人で進め、そのことを結果に書く（codex が使用量の上限で止まったときだけは、上の「codex の枠が足りないとき」のとおり Claude で埋める）。
 
 ## 4. 打ち直して確かめる
 

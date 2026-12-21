@@ -67,7 +67,15 @@ hc send review-<sha7>-<x> --if idle --wait --timeout 590 \
 
 ## 4〜5. 待つ・結果を読む
 
-agy.md の 4・5 と同じ。
+agy.md の 4・5 と同じ。ただし、使用量の上限で止まったときは、返さなかったものとはせず、SKILL.md の 3 の「codex の枠が足りないとき」のとおり Claude のサブエージェントで埋める。
+
+上限で止まった codex は、落ちずにターンを終えて入力待ちに戻るので、status は `error` ではなく `done` になる（会話の記録では、ターンの終わりの `task_complete` に `"codex_error_info":"usage_limit_exceeded"` と「You’ve hit your usage limit」が入る。2026-12-21 に確かめた）。そのため、`done` なのに `review-report.md` がないときは、返さなかったものとする前に、画面の最後を見る。
+
+```sh
+hc read review-<sha7>-<x> --lines 40 | grep -i 'usage limit'
+```
+
+出れば上限で止まったものとして、SKILL.md の 3 の「codex の枠が足りないとき」に従う。出なければ、agy.md の 4 のとおり返さなかったものとする。
 
 ## 6. 片付ける
 
