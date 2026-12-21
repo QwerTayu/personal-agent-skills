@@ -109,7 +109,7 @@ scratchpad に `review-models.json` があれば、聞かずにその 3 人に�
 
 ### codex の枠が足りないとき
 
-- 組に codex がいれば、起こす前に Codex の使用量の枠を見る。
+- 上の「実装したモデルを主なレビュー役にしない」で替えたあとの組に codex がいれば、起こす前に Codex の使用量の枠を見る。
 
   ```sh
   python3 -I ~/.claude/skills/review-subagent/scripts/codex-usage.py   # 「primary 33% 2026-12-21 05:38」の形で、枠ごとに使った割合と戻る時刻
